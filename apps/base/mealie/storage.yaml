@@ -1,0 +1,13 @@
+# Because I did not specify a Storage Class,
+# local-path which is the default rancher provisioner is set
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: mealie
+  name: mealie-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi

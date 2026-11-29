@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mealie
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mealie
+  template:
+    metadata:
+      labels:
+        app: mealie
+    spec:
+      #   securityContext:
+      #     runAsUser: 1000
+      #     runAsGroup: 1000
+      #     fsGroup: 1000
+
+      containers:
+        - name: mealie
+          image: ghcr.io/mealie-recipes/mealie:v3.31.0
+          ports:
+            - containerPort: 9000
+
+          # securityContext:
+          # allowPrivilegeEscalation: false
+
+          volumeMounts:
+            - name: mealie-data
+              mountPath: /app/data
+
+      volumes:
+        - name: mealie-data
+          persistentVolumeClaim:
+            claimName: mealie-data
+
+      restartPolicy: Always
