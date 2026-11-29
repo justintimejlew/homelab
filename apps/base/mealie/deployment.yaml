@@ -12,10 +12,19 @@ spec:
       labels:
         app: mealie
     spec:
-      #   securityContext:
-      #     runAsUser: 1000
-      #     runAsGroup: 1000
-      #     fsGroup: 1000
+      securityContext:
+        runAsUser: 33
+        runAsGroup: 33
+        fsGroup: 33
+      initContainers: # Added to prevent CrashBackLoop error due to permission requirements
+        - name: fix-perms
+          image: busybox:1.37
+          command: ["sh", "-c", "chown -R 33:33 /app/data"]
+          securityContext:
+            runAsUser: 0 # Overrides pod-level setting for this container only
+          volumeMounts:
+            - name: mealie-data
+              mountPath: /app/data
 
       containers:
         - name: mealie
@@ -23,8 +32,8 @@ spec:
           ports:
             - containerPort: 9000
 
-          # securityContext:
-          # allowPrivilegeEscalation: false
+          securityContext:
+          allowPrivilegeEscalation: false
 
           volumeMounts:
             - name: mealie-data
