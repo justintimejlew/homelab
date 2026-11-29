@@ -76,5 +76,7 @@ data:
       service: http://audiobookshelf.audiobookshelf:3005
     - hostname: grafana.justintimejlew.com
       service: http://kube-prometheus-stack-grafana.monitoring:80
+    - hostname: mealie.justintimejlew.com
+      service: http://mealie.mealie:9000
     # cloudflared requires a catch-all as the last rule
     - service: http_status:404
