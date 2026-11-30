@@ -18,7 +18,7 @@ spec:
         fsGroup: 33
       initContainers: # Added to prevent CrashBackLoop error due to permission requirements
         - name: fix-perms
-          image: busybox:1.37
+          image: busybox:1.38
           command: ["sh", "-c", "chown -R 33:33 /app/data"]
           securityContext:
             runAsUser: 0 # Overrides pod-level setting for this container only
