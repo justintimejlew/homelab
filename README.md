@@ -55,9 +55,10 @@ flowchart TB
             (Node 3)"]
         end
         subgraph SVC["Services"]
+            SITE[justintimejlew.com]
             LD[Linkding]
             ABS[AudioBookShelf]
-            SITE[justintimejlew.com]
+            MEAL[Mealie]
             MON[Grafana]
         end
         FLUX ---| Deploys | SVC
@@ -116,11 +117,11 @@ I decided to use a combination of an old laptop and old mini computers because t
 | <img src="doc/img/linkding.svg" width="40" alt="Linkding"> | **Linkding** | Bookmark manager | ✅ [Live](https://linkding.justintimejlew.com/) |
 | <img src="doc/img/audiobookshelf.svg" width="40" alt="AudioBookShelf"> | **Audiobookshelf** | Audiobook server | ✅ [Live](https://audiobookshelf.justintimejlew.com) |
 | <img src="doc/img/grafana.svg" width="40" alt="Grafana"> | **Grafana** | Observability & Monitoring | ✅ [Live](https://grafana.justintimejlew.com) |
-| <img src="doc/img/mealie.svg" width="40" alt="Mealie"> | **Mealie** | Recipe/meal planning | ⏳ Not live |
+| <img src="doc/img/mealie.svg" width="40" alt="Mealie"> | **Mealie** | Recipe/meal planning | ✅ [Live](https://mealie.justintimejlew.com)|
 
 ## Repo Structure
 
-I decided to use Flux's recommended repository structure and below only shows the skeleton of the necessary levels...not all of my repository levels.
+I decided to use Flux's recommended repository structure and below only shows the skeleton of the necessary levels using Linkding as an example...not all of my repository levels.
 ```
 ├── apps
 │   ├── base
@@ -166,8 +167,9 @@ I decided to use Flux's recommended repository structure and below only shows th
 | Applications | Exposed AudioBookShelf to the internet | ✅ | 11/16/26 |
 | Networking | Reconfigured Grafana into Cloudflare tunnel | ✅ | 11/18/26 |
 | Homelab | Resolve DiskPressure evictions and tune node-exporter probes | ✅ | 11/21/26 |
-| Cloud & IaC | Stand up Terraform-managed repo/Azure foundation | ⏳ | |
-| Cloud & IaC | Learn IaC fundamentals and Terraform modules | ⏳ | |
+| Cloud & IaC | Stand up Terraform-managed repo/Azure foundation | ✅ | 11/25/26 |
+| Cloud & IaC | Learn IaC fundamentals and Terraform modules | ✅ | 11/27/26 |
+| Applications | Exposed Mealie to the internet | ✅ | 11/29/26 |
 | Cloud & IaC | Provision Azure Kubernetes Service (AKS) with Terraform | ⏳ | |
 | Application | Deploy n8n and expose it publicly | ⏳ | |
 | Application | Deploy Postgres and connect n8n to it | ⏳ | |
@@ -317,4 +319,12 @@ After adding Renovate and Grafana, my T480's fan was running at ~3,600 RPM all t
 While addressing my fan issues, I noticed dozens of Grafana, cloudflared and site pods were evicted on the M920Q. The node had briefly reported `DiskPressure`, and `df -h` showed the root filesystem was only 15G (81% used) on a 512GB disk. The Fedora Server installer leaves the rest of the volume group unallocated, and container images filled the root volume until kubelet's eviction threshold kicked in.
 
 **Fix:** ran `lvextend -r -l +100%FREE /dev/fedora/root` on the M920Q and the NUC VM, pruned unused images with `k3s crictl rmi --prune`, and deleted the evicted pods.
+</details>
+
+<details>
+<summary><strong>Non-root pods cannot write to local-path PVCs (fsGroup ignored)</strong></summary>
+
+When I tried to prevent the Mealie pod from running as root by setting the `securityContext`, the pod started to crash. I learned that running Mealie as a non-root user with `fsGroup: 33` resulted in a CrashLoopBackOff error. K3s's default local-path storage is hostPath-backed, so `fsGroup` did not change ownership of the volume since the pod was already created. Even after deleting the pod, `/app/data` stayed root-owned, and the app could not write its SQLite database.
+
+**Fix:** I added an init container that chowns the volume before the app starts. The pod-level `securityContext` keeps the main container non-root and prevents privilege escalation.
 </details>
