@@ -157,21 +157,21 @@ I decided to use Flux's recommended repository structure and below only shows th
 
 | Category | Task | Status | Date |
 |---|---|:---:|:---:|
-| Networking | Segment network on 802.1Q VLAN 10 trunk for security isolation | ✅ | 09/16/26 |
-| Homelab | Join M920Q as 3rd node for HA etcd quorum | ✅ | 09/27/26 |
+| Networking | Segmented network on 802.1Q VLAN 10 trunk for security isolation | ✅ | 09/16/26 |
+| Homelab | Joined M920Q as 3rd node for HA etcd quorum | ✅ | 09/27/26 |
 | Networking | Exposed Linkding to the internet | ✅ | 10/19/26 |
 | Networking | Set up Ingress with Traefik | ✅ | 10/23/26 |
-| Observability | Add monitoring stack via Helm | ✅ | 11/09/26 |
-| GitOps | Extend Flux GitOps patterns across staging and production environments | ✅ | 11/12/26 |
+| Observability | Added monitoring stack via Helm | ✅ | 11/09/26 |
+| GitOps | Extended Flux GitOps patterns across staging and production environments | ✅ | 11/12/26 |
 | Applications | Self-hosted personal website | ✅ | 11/15/26 |
 | Applications | Exposed AudioBookShelf to the internet | ✅ | 11/16/26 |
 | Networking | Reconfigured Grafana into Cloudflare tunnel | ✅ | 11/18/26 |
-| Homelab | Resolve DiskPressure evictions and tune node-exporter probes | ✅ | 11/21/26 |
-| Cloud & IaC | Stand up Terraform-managed repo/Azure foundation | ✅ | 11/25/26 |
-| Cloud & IaC | Learn IaC fundamentals and Terraform modules | ✅ | 11/27/26 |
+| Homelab | Resolved DiskPressure evictions and tune node-exporter probes | ✅ | 11/21/26 |
+| Cloud & IaC | Stood up Terraform-managed repo/Azure foundation | ✅ | 11/25/26 |
+| Cloud & IaC | Learned IaC fundamentals and how to use Terraform modules | ✅ | 11/27/26 |
 | Applications | Exposed Mealie to the internet | ✅ | 11/29/26 |
-| Cloud & IaC | Provision Azure Kubernetes Service (AKS) with Terraform | ⏳ | |
-| Application | Deploy n8n and expose it publicly | ⏳ | |
+| Cloud & IaC | Provisioned Azure Kubernetes Service (AKS) with Terraform | ✅ | 11/30/26 |
+| Application | Deployed n8n and expose it publicly | ✅ | 12/03/26 |
 | Application | Deploy Postgres and connect n8n to it | ⏳ | |
 | Application | Explore running databases in Kubernetes (CloudNativePG) | ⏳ | |
 | Application | Configure and test CNPG backup/restore workflows | ⏳ | |
