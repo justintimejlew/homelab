@@ -28,7 +28,7 @@ spec:
 
       containers:
         - name: mealie
-          image: ghcr.io/mealie-recipes/mealie:v3.31.0
+          image: ghcr.io/mealie-recipes/mealie:v3.32.0
           ports:
             - containerPort: 9000
 
