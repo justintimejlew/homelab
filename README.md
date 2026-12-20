@@ -171,13 +171,14 @@ I decided to use Flux's recommended repository structure and below only shows th
 | Cloud & IaC | Learned IaC fundamentals and how to use Terraform modules | ✅ | 11/27/26 |
 | Applications | Exposed Mealie to the internet | ✅ | 11/29/26 |
 | Cloud & IaC | Provisioned Azure Kubernetes Service (AKS) with Terraform | ✅ | 11/30/26 |
-| Application | Deployed n8n and expose it publicly | ✅ | 12/03/26 |
-| Application | Deploy Postgres and connect n8n to it | ⏳ | |
-| Application | Explore running databases in Kubernetes (CloudNativePG) | ⏳ | |
-| Application | Configure and test CNPG backup/restore workflows | ⏳ | |
-| Production | Harden AKS cluster access and apply operational best practices | ⏳ | |
-| Production | Deploy a production-grade application with production-grade monitoring | ⏳ | |
-| Production | Handle staging environment fixes and production cluster/customer onboarding | ⏳ | |
+| Cloud & IaC | Deployed Postgres and connected n8n to it | ✅ | 12/02/26 |
+| Cloud & IaC | Deployed n8n and expose it publicly | ✅ | 12/03/26 |
+| Cloud & IaC | Learned how to sync secrets from Azure Key Vaults | ✅ | 12/05/26 |
+| Cloud & IaC | Explored running databases in Kubernetes (CloudNativePG) | ✅ | 12/13/26 |
+| Cloud & IaC | Configured and performed CNPG backup/restore workflows | ✅ | 12/13/26 |
+| Cloud & IaC | Hardened AKS cluster access and apply operational best practices | ✅ | 12/14/26 |
+| Cloud & IaC | Deployed a production-grade application with production-grade monitoring | ✅ | 12/17/26 |
+| Cloud & IaC | Handled staging environment fixes and production cluster/customer onboarding | ✅ | 12/19/26 |
 
 ## Lessons Learned / Troubleshooting
 
@@ -327,4 +328,76 @@ While addressing my fan issues, I noticed dozens of Grafana, cloudflared and sit
 When I tried to prevent the Mealie pod from running as root by setting the `securityContext`, the pod started to crash. I learned that running Mealie as a non-root user with `fsGroup: 33` resulted in a CrashLoopBackOff error. K3s's default local-path storage is hostPath-backed, so `fsGroup` did not change ownership of the volume since the pod was already created. Even after deleting the pod, `/app/data` stayed root-owned, and the app could not write its SQLite database.
 
 **Fix:** I added an init container that chowns the volume before the app starts. The pod-level `securityContext` keeps the main container non-root and prevents privilege escalation.
+</details>
+
+<details>
+<summary><strong>CNPG restore failed: Outdated pinned version caused failures</strong></summary>
+
+A restore on AKS kept failing with this error. The Barman Cloud plugin chart I pinned (`0.3.1`) shipped plugin v0.9.0, which was too old for CNPG operator 1.31. Helm chart versions don't match app versions, so the pin looked fine at a glance.
+
+**Fix:** checked the sidecar image in `plugin-barman-cloud-config`, bumped the chart in `plugin-release.yaml` to one that ships plugin v0.15 or later, reconciled Flux, and deleted the pod.
+</details>
+
+<details>
+<summary><strong>WAL archiving failing because the backup path pointed at the wrong storage account</strong></summary>
+
+`kubectl cnpg status` showed WAL archiving as "Failing" with no recovery window. The plugin logs showed it couldn't reach storage: the ObjectStore's `destinationPath` pointed at `mercurybackupsstaging`, but the real account was `mercurybackupsstaging2`.
+
+**Fix:** I had to correct the `destinationPath` in the ObjectStore, then I confirmed with `kubectl cnpg status` and `kubectl get backups.postgresql.cnpg.io`.
+</details>
+
+<details>
+<summary><strong>CNPG recovery needs a new cluster name, and <code>bootstrap</code> can't be edited in place</strong></summary>
+
+I tried to restore into the existing cluster, and it went "unrecoverable" because the `backupCatalog` was empty. `bootstrap` is immutable, so I could not just switch the cluster from `initdb` to `recovery`.
+
+**Fix:** I ended up having to delete the cluster and its leftover PVCs, then recreated it under a new `metadata.name`, with `bootstrap.recovery` and an `externalClusters` entry whose `serverName` matches the original cluster's backups. I renamed the ScheduledBackup to match.
+</details>
+
+<details>
+<summary><strong>n8n couldn't find the database: <code>ENOTFOUND customer1-db1-rw</code></strong></summary>
+
+After I renamed the CNPG cluster, n8n still pointed at the old service name. CNPG names its read-write service `customer1-db2-rw`.
+
+**Fix:** I had to set `DB_POSTGRESDB_HOST` to `customer1-db2-rw.customer1.svc.cluster.local`.
+</details>
+
+<details>
+<summary><strong>Terraform <code>VaultAlreadyExists</code> after tearing down a Key Vault</strong></summary>
+
+Deleting the resource group left the Key Vault soft-deleted, and I learned that vault names are globally unique. When I tried to reapply the plan, it failed.
+
+**Fix:** I learned that running `az keyvault list-deleted` shows me the names of the key vaults and then I purged them with `az keyvault purge --name <name>`. I also learned that spaces or underlines are not permitted on the name and it has a 24 characters max limit.
+</details>
+
+<details>
+<summary><strong>Flux extension failed to authenticate on a fresh AKS cluster</strong></summary>
+
+With the system node pool tainted `CriticalAddonsOnly`, the Flux extension's managed identity could not be assigned to the VMSS until the user node pool existed. I noticed that Terraform created them in the wrong order.
+
+**Fix:** I added `depends_on = [azurerm_kubernetes_cluster_node_pool.user]` to the `azurerm_kubernetes_cluster_extension` resource to ensure it was only assigned after the user node was created and confirmed.
+</details>
+
+<details>
+<summary><strong>Implemented Entra ID auth to prevent access to AKS cluster even if <code>~/.kube/config</code> was compromised</strong></summary>
+
+After I switched AKS from local RBAC to Entra ID + Kubernetes RBAC, `az aks get-credentials` gave me a kubeconfig that needs device-code login, and kubectl would not work without kubelogin. The "Cluster Reader" group also could not see the cluster in the portal until I gave it an Azure role.
+
+**Fix:** I ran `sudo az aks install-cli` and `kubelogin convert-kubeconfig -l azurecli`, then assigned the Reader role to the group through Access control (IAM). Now anyone with my `~/.kube/config` still needs a login token.
+</details>
+
+<details>
+<summary><strong><code>readOnlyRootFilesystem</code> broke n8n's temp and cache writes</strong></summary>
+
+Locking the namespace to the `restricted` Pod Security Standard (PSS) with a read-only root filesystem left n8n with nowhere to write its temp files and cache.
+
+**Fix:** I mounted `emptyDir` volumes at `/tmp` and `/home/node/.cache`, so the root filesystem stays immutable and only those paths are writable.
+</details>
+
+<details>
+<summary><strong>A fresh deploy failed until Flux kustomizations were ordered correctly</strong></summary>
+
+The CNPG Barman plugin needs cert-manager for its webhook certificates, and the customer databases need the plugin. Applying everything at once failed.
+
+**Fix:** I learned that I had to chain the kustomizations with `depends_on`: `infra-controllers` → `infra-configs` → `cnpg-plugin` → `apps`.
 </details>
