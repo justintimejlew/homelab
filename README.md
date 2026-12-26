@@ -110,7 +110,7 @@ I decided to use a combination of an old laptop and old mini computers because t
 
 ## Deployed Services
 
-**Security Note:** Services such as Grafana, Linkding and AudioBookShelf are exposed only via outbound Cloudflare Tunnels, with no port-forwarding on my router. Cloudflare Access (Zero Trust) enforces GitHub SSO in the front of each app, on top of each app's own login.
+**Security Note:** Services such as Grafana, Linkding and AudioBookShelf are exposed only via outbound Cloudflare Tunnels, with no port-forwarding on my router. Cloudflare Access (Zero Trust) enforces GitHub SSO in the front of each app, except Mealie, on top of each app's own login.
 | | Service | Purpose | Status |
 |:---:|---|---|:---:|
 | <img src="doc/img/site.svg" width="40" alt="Personal Website"> | **justintimejlew.com** | Personal website | ✅ [Live](https://justintimejlew.com) |
@@ -179,6 +179,7 @@ I decided to use Flux's recommended repository structure and below only shows th
 | Cloud & IaC | Hardened AKS cluster access and apply operational best practices | ✅ | 12/14/26 |
 | Cloud & IaC | Deployed a production-grade application with production-grade monitoring | ✅ | 12/17/26 |
 | Cloud & IaC | Handled staging environment fixes and production cluster/customer onboarding | ✅ | 12/19/26 |
+| Applications | Applied NetworkPolicies to current applications to isolate pod traffic | ✅ | 12/26/26 |
 
 ## Lessons Learned / Troubleshooting
 

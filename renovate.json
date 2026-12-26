@@ -14,6 +14,7 @@
     ]
   },
   "ignorePaths": [
-    "clusters/staging/flux-system/**"
+    "clusters/staging/flux-system/**",
+    "apps/base/n8n/**"
   ]
 }
