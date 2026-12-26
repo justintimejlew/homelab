@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: cloudflared
-          image: cloudflare/cloudflared:latest
+          image: cloudflare/cloudflared:2026.12.2
           args:
             - tunnel
             # Points cloudflared to the config file created by the ConfigMap below.

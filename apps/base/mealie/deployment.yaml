@@ -1,3 +1,4 @@
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,7 +17,7 @@ spec:
         runAsUser: 33
         runAsGroup: 33
         fsGroup: 33
-      initContainers: # Added to prevent CrashBackLoop error due to permission requirements
+      initContainers: # Prevents CrashBackLoop permission requirement errors
         - name: fix-perms
           image: busybox:1.38
           command: ["sh", "-c", "chown -R 33:33 /app/data"]
@@ -33,7 +34,7 @@ spec:
             - containerPort: 9000
 
           securityContext:
-          allowPrivilegeEscalation: false
+            allowPrivilegeEscalation: false
 
           volumeMounts:
             - name: mealie-data
