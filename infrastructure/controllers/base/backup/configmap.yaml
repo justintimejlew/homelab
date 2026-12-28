@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-configmap
+data:
+  # Each volume below must use the format <namespace>_<pvc name>
+  # Only list volumes with active nodes or backups will fail
+  VOLUMES: >-
+    audiobookshelf_audiobookshelf-config
+    audiobookshelf_audiobookshelf-metadata
+    audiobookshelf_audiobookshelf-audiobooks
+    linkding_linkding-data-pvc
+    mealie_mealie-data

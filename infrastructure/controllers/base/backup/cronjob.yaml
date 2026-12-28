@@ -1,0 +1,68 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: America/Chicago
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          nodeSelector:
+            kubernetes.io/hostname: t480 # this node holds my apps
+          restartPolicy: Never
+          initContainers:
+            - name: snapshot-databases
+              image: python:3.14-alpine
+              command: ["python", "/scripts/snapshot.py"]
+              envFrom:
+                - configMapRef:
+                    name: backup-configmap
+              securityContext:
+                runAsUser: 0 # app folders belong to different users
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["CHOWN", "DAC_READ_SEARCH", "FOWNER"]
+              volumeMounts:
+                - { name: volumes, mountPath: /volumes, readOnly: true }
+                - { name: staging, mountPath: /staging }
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              command: ["sh", "/scripts/backup.sh"]
+              envFrom:
+                - configMapRef:
+                    name: backup-configmap
+                - secretRef:
+                    name: backup-restic-env
+              securityContext:
+                runAsUser: 0 # app folders belong to different users
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                  add: ["DAC_READ_SEARCH"]
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { cpu: "1", memory: 1Gi }
+              volumeMounts:
+                - { name: volumes, mountPath: /volumes, readOnly: true }
+                - { name: staging, mountPath: /staging, readOnly: true }
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+          volumes:
+            - name: staging
+              emptyDir: {}
+            - name: scripts
+              configMap:
+                name: backup-scripts
+            - name: volumes
+              hostPath:
+                path: /var/lib/rancher/k3s/storage # K3s local-path default
+                type: Directory

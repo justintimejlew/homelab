@@ -1,0 +1,43 @@
+# Apply it by hand after scaling the apps to 0.
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore
+  namespace: backup
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: m920q # the node that now holds the app volumes
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: restic/restic:0.20.0
+          command: ["sh", "/scripts/restore.sh"]
+          envFrom:
+            - configMapRef:
+                name: backup-configmap
+            - secretRef:
+                name: backup-restic-env
+          securityContext:
+            runAsUser: 0 # app folders belong to different users
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "DAC_READ_SEARCH", "FOWNER"]
+          volumeMounts:
+            - { name: volumes, mountPath: /volumes }
+            - { name: scratch, mountPath: /scratch }
+            - { name: scripts, mountPath: /scripts, readOnly: true }
+      volumes:
+        - name: scratch
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: backup-scripts
+        - name: volumes
+          hostPath:
+            path: /var/lib/rancher/k3s/storage # K3s local-path default
+            type: Directory
