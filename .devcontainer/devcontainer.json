@@ -1,5 +1,8 @@
 {
-  "image": "ghcr.io/justintimejlew/dotfiles-devcontainer:latest",
+  "build": {
+    "postCreateCommand": "mise trust && mise install",
+    "dockerfile": "Dockerfile"
+  },
   "runArgs": [
     "--hostname=devpod"
   ]

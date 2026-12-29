@@ -402,3 +402,19 @@ The CNPG Barman plugin needs cert-manager for its webhook certificates, and the 
 
 **Fix:** I learned that I had to chain the kustomizations with `depends_on`: `infra-controllers` → `infra-configs` → `cnpg-plugin` → `apps`.
 </details>
+
+<details>
+<summary><strong>Any pod could reach any other pod until I added NetworkPolicies</strong></summary>
+
+By default, every pod in a Kubernetes cluster can talk to every other pod. Mealie is open to the internet without Cloudflare Access, so if someone broke into it, they could have tried to reach my other apps and my LAN from there.
+
+**Fix:** I added a `networkpolicy.yaml` for Mealie, Linkding and Audiobookshelf. Each app only accepts traffic from the `cloudflared` pods on its own port, and can only reach DNS and the internet. I learned that restricting egress also blocks DNS unless you allow port 53 to `kube-dns`. I also learned that one dash changes the meaning: `namespaceSelector` and `podSelector` in the same entry means AND, but as separate entries it means OR.
+</details>
+
+<details>
+<summary><strong>A backup is not proven until you restore it</strong></summary>
+
+After an audit of my homelab, I learned that all of my app data was on my T480 with no backups, so one failed disk would have lost everything. My first backup to Cloudflare R2 also failed with `Access Denied`, because the bucket name in my secret did not match the real bucket.
+
+**Fix:** I set up a nightly CronJob that copies each SQLite database safely while the apps run, then uses restic to encrypt the data and send it to R2. I corrected the bucket name, encrypted the secret again with SOPS, and pushed it. Then I ran a separate restore test job that downloads the latest backup into temporary space and checks every database, without touching the live apps. I keep the restic password and SOPS age key in a password manager, because the backups cannot be opened without the password.
+</details>
