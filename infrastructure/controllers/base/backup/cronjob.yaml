@@ -19,7 +19,7 @@ spec:
           restartPolicy: Never
           initContainers:
             - name: snapshot-databases
-              image: python:3.14-alpine
+              image: python:3.15-alpine
               command: ["python", "/scripts/snapshot.py"]
               envFrom:
                 - configMapRef:
