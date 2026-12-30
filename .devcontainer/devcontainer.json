@@ -1,7 +1,8 @@
 {
   "postCreateCommand": "mise trust && mise install",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "Dockerfile",
+    "context": ".."
   },
   "runArgs": [
     "--hostname=devcontainer"
