@@ -1,9 +1,9 @@
 {
+  "postCreateCommand": "mise trust && mise install",
   "build": {
-    "postCreateCommand": "mise trust && mise install",
     "dockerfile": "Dockerfile"
   },
   "runArgs": [
-    "--hostname=devpod"
+    "--hostname=devcontainer"
   ]
 }
